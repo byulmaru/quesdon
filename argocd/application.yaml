@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: quesdon
+  namespace: argocd
+spec:
+  project: quesdon
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: quesdon
+  source:
+    repoURL: https://github.com/byulmaru/quesdon.git
+    targetRevision: master
+    path: helm
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

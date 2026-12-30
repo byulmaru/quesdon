@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quesdon
+  labels:
+    app: quesdon
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: quesdon
+  template:
+    metadata:
+      labels:
+        app: quesdon
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: quesdon
+          image: ghcr.io/byulmaru/quesdon@sha256:6d6cbcc2418753f036c69180c9e9bf448d6a9fc89d21e446b9359fae1e421a38
+          ports:
+            - containerPort: 17323
+              name: web
+          envFrom:
+            - secretRef:
+                name: env
+          readinessProbe:
+            httpGet:
+              path: /
+              port: web
+          livenessProbe:
+            httpGet:
+              path: "/@probe@probe"
+              port: web
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: quesdon
+spec:
+  type: ClusterIP
+  ports:
+    - port: 17323
+      targetPort: web
+      name: web
+  selector:
+    app: quesdon
