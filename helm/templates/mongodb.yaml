@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: quesdon-mongodb
+spec:
+  type: ClusterIP
+  ports:
+    - port: 27017
+  selector:
+    app: quesdon-mongodb
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: quesdon-mongodb
+  labels:
+    app: quesdon-mongodb
+spec:
+  serviceName: quesdon-mongodb
+  replicas: 1
+  selector:
+    matchLabels:
+      app: quesdon-mongodb
+  template:
+    metadata:
+      labels:
+        app: quesdon-mongodb
+    spec:
+      priorityClassName: stateful
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+      containers:
+        - name: mongodb
+          image: docker.io/library/mongo:3.6.23@sha256:146c1fd999a660e697aac40bc6da842b005c7868232eb0b7d8996c8f3545b05d
+          args:
+            - --wiredTigerCacheSizeGB=0.25
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              value: quesdon
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: env
+                  key: MONGO_PASSWORD
+          ports:
+            - containerPort: 27017
+          readinessProbe:
+            tcpSocket:
+              port: 27017
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: oci-bv
+        resources:
+          requests:
+            storage: 50Gi

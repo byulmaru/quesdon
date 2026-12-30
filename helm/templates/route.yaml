@@ -1,0 +1,33 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: quesdon
+spec:
+  parentRefs:
+    - name: byulmaru
+      namespace: traefik
+      sectionName: websecure-quesdon
+  hostnames:
+    - quesdon.planet.moe
+  rules:
+    - backendRefs:
+        - name: quesdon
+          port: 17323
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: quesdon-https-redirect
+spec:
+  parentRefs:
+    - name: byulmaru
+      namespace: traefik
+      sectionName: web
+  hostnames:
+    - quesdon.planet.moe
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
